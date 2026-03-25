@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Recibo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0a0a;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 16px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .terminal {
+      background: #000;
+      border: 1px solid #1a4a1a;
+      border-radius: 4px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 0 40px rgba(0,255,0,0.08), inset 0 0 60px rgba(0,0,0,0.8);
+      overflow: hidden;
+    }
+
+    /* Barra superior estilo terminal */
+    .terminal-bar {
+      background: #0d1f0d;
+      border-bottom: 1px solid #1a4a1a;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .terminal-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-red   { background: #3a0000; border: 1px solid #600; }
+    .dot-yellow{ background: #2a2a00; border: 1px solid #550; }
+    .dot-green { background: #004000; border: 1px solid #0a0; }
+    .terminal-bar span {
+      color: #2a7a2a;
+      font-size: 11px;
+      margin-left: 8px;
+      font-family: 'Share Tech Mono', monospace;
+      letter-spacing: 1px;
+    }
+
+    /* Recibo */
+    .receipt {
+      padding: 28px 28px 20px;
+      color: #00cc00;
+      position: relative;
+    }
+
+    /* Scanline effect */
+    .receipt::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,0,0.015) 2px,
+        rgba(0,255,0,0.015) 4px
+      );
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      font-family: 'VT323', monospace;
+      font-size: 36px;
+      color: #00ff41;
+      letter-spacing: 4px;
+      text-shadow: 0 0 12px rgba(0,255,65,0.6);
+      line-height: 1;
+    }
+    .header p {
+      font-size: 11px;
+      color: #2a7a2a;
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px dashed #1a5a1a;
+      margin: 14px 0;
+    }
+
+    /* Formulario agregar producto */
+    .add-product {
+      margin-bottom: 14px;
+    }
+    .add-product label {
+      display: block;
+      font-size: 11px;
+      color: #2a9a2a;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+    .input-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .input-row input {
+      background: #010f01;
+      border: 1px solid #1a5a1a;
+      color: #00cc00;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 7px 10px;
+      outline: none;
+      border-radius: 2px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-row input::placeholder { color: #1a4a1a; }
+    .input-row input:focus {
+      border-color: #00cc00;
+      box-shadow: 0 0 8px rgba(0,204,0,0.25);
+    }
+    .input-nombre { flex: 1 1 140px; min-width: 0; }
+    .input-precio { width: 90px; }
+    .input-qty    { width: 58px; }
+
+    .btn-add {
+      background: #001a00;
+      border: 1px solid #00cc00;
+      color: #00ff41;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 7px 14px;
+      cursor: pointer;
+      border-radius: 2px;
+      letter-spacing: 1px;
+      transition: background 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+    .btn-add:hover {
+      background: #002a00;
+      box-shadow: 0 0 12px rgba(0,255,65,0.3);
+    }
+    .btn-add:active { background: #003a00; }
+
+    /* Lista de productos */
+    .product-list {
+      min-height: 40px;
+    }
+    .product-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 6px;
+      align-items: center;
+      font-size: 13px;
+      padding: 5px 0;
+      border-bottom: 1px dotted #0d2e0d;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateX(-6px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .product-row:last-child { border-bottom: none; }
+    .prod-name  { color: #00cc00; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prod-qty   { color: #2a9a2a; text-align: center; min-width: 28px; }
+    .prod-price { color: #00aa00; text-align: right; min-width: 70px; }
+    .prod-del   {
+      color: #1a3a1a;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 2px;
+      transition: color 0.15s;
+      font-family: monospace;
+    }
+    .prod-del:hover { color: #cc0000; }
+
+    /* Headers de columna */
+    .col-headers {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 6px;
+      font-size: 10px;
+      color: #1a6a1a;
+      letter-spacing: 1.5px;
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+      border-bottom: 1px solid #1a4a1a;
+    }
+    .ch-qty   { text-align: center; min-width: 28px; }
+    .ch-price { text-align: right; min-width: 70px; }
+    .ch-del   { min-width: 20px; }
+
+    .empty-msg {
+      color: #1a4a1a;
+      font-size: 12px;
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    /* Totales */
+    .totals {
+      margin-top: 14px;
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 3px 0;
+      color: #2a9a2a;
+    }
+    .total-row.grand {
+      color: #00ff41;
+      font-family: 'VT323', monospace;
+      font-size: 22px;
+      letter-spacing: 2px;
+      padding-top: 8px;
+      text-shadow: 0 0 10px rgba(0,255,65,0.5);
+    }
+    .total-row.discount { color: #cc8800; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px dashed #1a5a1a;
+    }
+
+    /* Descuento toggle */
+    .discount-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .discount-section label { font-size: 11px; color: #2a7a2a; letter-spacing: 1px; }
+    .discount-section input[type="number"] {
+      width: 58px;
+      background: #010f01;
+      border: 1px solid #1a5a1a;
+      color: #cc8800;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 2px;
+      outline: none;
+    }
+    .discount-section input:focus { border-color: #cc8800; }
+
+    .footer-text {
+      font-size: 11px;
+      color: #1a5a1a;
+      letter-spacing: 2px;
+    }
+    .footer-id {
+      font-size: 10px;
+      color: #0f3a0f;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    /* Botón imprimir */
+    .btn-print {
+      margin-top: 14px;
+      width: 100%;
+      background: #001a00;
+      border: 1px dashed #1a6a1a;
+      color: #2a9a2a;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 8px;
+      cursor: pointer;
+      letter-spacing: 3px;
+      border-radius: 2px;
+      transition: all 0.15s;
+    }
+    .btn-print:hover {
+      border-color: #00cc00;
+      color: #00ff41;
+      box-shadow: 0 0 10px rgba(0,255,65,0.2);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .terminal { border: none; box-shadow: none; max-width: 100%; }
+      .terminal-bar, .add-product, .btn-print, .prod-del, .col-headers .ch-del, .discount-section { display: none; }
+      .receipt { color: #000; }
+      .header h1 { color: #000; text-shadow: none; }
+      .product-row .prod-name, .prod-qty, .prod-price { color: #000; }
+      .total-row { color: #000; }
+      .total-row.grand { color: #000; text-shadow: none; }
+      .footer-text, .footer-id { color: #555; }
+      .divider, hr { border-color: #aaa; }
+    }
+  </style>
+</head>
+<body>
+<div class="terminal">
+  <div class="terminal-bar">
+    <div class="dot dot-red"></div>
+    <div class="dot dot-yellow"></div>
+    <div class="dot dot-green"></div>
+    <span>recibo_v1.0 — activo</span>
+  </div>
+
+  <div class="receipt">
+    <div class="header">
+      <h1>RECIBO</h1>
+      <p id="fecha-hora"></p>
+    </div>
+    <hr class="divider"/>
+
+    <!-- Agregar producto -->
+    <div class="add-product">
+      <label>▸ AGREGAR PRODUCTOSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS</label>
+      <div class="input-row">
+        <input class="input-nombre" id="inp-nombre" type="text" placeholder="Nombre del producto" maxlength="32"/>
+        <input class="input-qty"    id="inp-qty"    type="number" placeholder="Cant" min="1" value="1"/>
+        <input class="input-precio" id="inp-precio" type="number" placeholder="Precio" min="0" step="0.01"/>
+        <button class="btn-add" onclick="agregarProducto()">+ ADD</button>
+      </div>
+    </div>
+    <hr class="divider"/>
+
+    <!-- Lista -->
+    <div class="col-headers">
+      <span>PRODUCTO</span>
+      <span class="ch-qty">CANT</span>
+      <span class="ch-price">SUBTOTAL</span>
+      <span class="ch-del"></span>
+    </div>
+    <div class="product-list" id="lista">
+      <div class="empty-msg" id="empty-msg">[ sin productos ]</div>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- Totales -->
+    <div class="totals">
+      <div class="total-row">
+        <span>SUBTOTAL</span>
+        <span id="subtotal">$0.00</span>
+      </div>
+      <div class="discount-section">
+        <label>DESCUENTO</label>
+        <input id="inp-descuento" type="number" placeholder="0" min="0" max="100" value="0" oninput="calcularTotal()"/>
+        <span style="color:#cc8800;font-size:13px">%</span>
+      </div>
+      <div class="total-row discount" id="row-descuento" style="display:none">
+        <span>DESCUENTO</span>
+        <span id="monto-desc">-$0.00</span>
+      </div>
+      <div class="total-row grand">
+        <span>TOTAL</span>
+        <span id="total">$0.00</span>
+      </div>
+    </div>
+
+    <div class="footer">
+      <hr class="divider"/>
+      <p class="footer-text">GRACIAS POR SU COMPRA</p>
+      <p class="footer-id" id="folio"></p>
+      <button class="btn-print" onclick="window.print()">[ IMPRIMIR ]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let productos = [];
+
+  // Fecha y folio
+  function iniciar() {
+    const now = new Date();
+    document.getElementById('fecha-hora').textContent =
+      now.toLocaleDateString('es-MX', { day:'2-digit', month:'2-digit', year:'numeric' }) +
+      '  ' + now.toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
+    document.getElementById('folio').textContent =
+      'FOLIO: ' + Math.random().toString(36).substring(2,10).toUpperCase();
+  }
+
+  function agregarProducto() {
+    const nombre  = document.getElementById('inp-nombre').value.trim();
+    const qty     = parseInt(document.getElementById('inp-qty').value) || 1;
+    const precio  = parseFloat(document.getElementById('inp-precio').value);
+
+    if (!nombre) { flash('inp-nombre'); return; }
+    if (!precio || precio <= 0) { flash('inp-precio'); return; }
+
+    productos.push({ id: Date.now(), nombre, qty, precio });
+    renderLista();
+    calcularTotal();
+
+    document.getElementById('inp-nombre').value  = '';
+    document.getElementById('inp-qty').value     = '1';
+    document.getElementById('inp-precio').value  = '';
+    document.getElementById('inp-nombre').focus();
+  }
+
+  function eliminarProducto(id) {
+    productos = productos.filter(p => p.id !== id);
+    renderLista();
+    calcularTotal();
+  }
+
+  function renderLista() {
+    const lista = document.getElementById('lista');
+    const empty = document.getElementById('empty-msg');
+
+    if (productos.length === 0) {
+      lista.innerHTML = '';
+      lista.appendChild(empty || Object.assign(document.createElement('div'), {
+        className: 'empty-msg', id: 'empty-msg', textContent: '[ sin productos ]'
+      }));
+      return;
+    }
+
+    lista.innerHTML = productos.map(p => `
+      <div class="product-row">
+        <span class="prod-name">${esc(p.nombre)}</span>
+        <span class="prod-qty">x${p.qty}</span>
+        <span class="prod-price">$${(p.precio * p.qty).toFixed(2)}</span>
+        <button class="prod-del" onclick="eliminarProducto(${p.id})" title="Eliminar">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function calcularTotal() {
+    const sub = productos.reduce((a, p) => a + p.precio * p.qty, 0);
+    const pct = Math.min(100, Math.max(0, parseFloat(document.getElementById('inp-descuento').value) || 0));
+    const descMonto = sub * pct / 100;
+    const total = sub - descMonto;
+
+    document.getElementById('subtotal').textContent = '$' + sub.toFixed(2);
+    document.getElementById('total').textContent    = '$' + total.toFixed(2);
+
+    const rowDesc = document.getElementById('row-descuento');
+    if (pct > 0 && sub > 0) {
+      rowDesc.style.display = 'flex';
+      document.getElementById('monto-desc').textContent = '-$' + descMonto.toFixed(2);
+    } else {
+      rowDesc.style.display = 'none';
+    }
+  }
+
+  function flash(id) {
+    const el = document.getElementById(id);
+    el.style.borderColor = '#cc0000';
+    el.style.boxShadow   = '0 0 8px rgba(200,0,0,0.4)';
+    setTimeout(() => {
+      el.style.borderColor = '';
+      el.style.boxShadow   = '';
+    }, 600);
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // Enter para agregar
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') agregarProducto();
+  });
+
+  iniciar();
+</script>
+</body>
+</html>
